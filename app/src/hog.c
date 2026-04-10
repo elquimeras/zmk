@@ -24,6 +24,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #if IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
 #include <zmk/hid_indicators.h>
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+#include <zmk/bt_profile_select.h>
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 
 enum {
     HIDS_REMOTE_WAKE = BIT(0),
@@ -66,6 +69,15 @@ static struct hids_report led_indicators = {
 };
 
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+
+static struct hids_report bt_select_output = {
+    .id = ZMK_HID_REPORT_ID_BT_SELECT,
+    .type = HIDS_OUTPUT,
+};
+
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 
 static struct hids_report consumer_input = {
     .id = ZMK_HID_REPORT_ID_CONSUMER,
@@ -146,6 +158,23 @@ static ssize_t write_hids_leds_report(struct bt_conn *conn, const struct bt_gatt
 }
 
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+static ssize_t write_hids_bt_select_report(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                                           const void *buf, uint16_t len, uint16_t offset,
+                                           uint8_t flags) {
+    if (offset != 0) {
+        return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+    }
+    if (len != sizeof(struct zmk_hid_bt_select_report_body)) {
+        return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
+    }
+
+    zmk_bt_profile_select_process_report((struct zmk_hid_bt_select_report_body *)buf);
+
+    return len;
+}
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 
 static ssize_t read_hids_consumer_input_report(struct bt_conn *conn,
                                                const struct bt_gatt_attr *attr, void *buf,
@@ -296,6 +325,15 @@ BT_GATT_SERVICE_DEFINE(
     BT_GATT_DESCRIPTOR(BT_UUID_HIDS_REPORT_REF, BT_GATT_PERM_READ_ENCRYPT, read_hids_report_ref,
                        NULL, &led_indicators),
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+    BT_GATT_CHARACTERISTIC(BT_UUID_HIDS_REPORT,
+                           BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE | BT_GATT_CHRC_WRITE_WITHOUT_RESP,
+                           BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT, NULL,
+                           write_hids_bt_select_report, NULL),
+    BT_GATT_DESCRIPTOR(BT_UUID_HIDS_REPORT_REF, BT_GATT_PERM_READ_ENCRYPT, read_hids_report_ref,
+                       NULL, &bt_select_output),
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 
     BT_GATT_CHARACTERISTIC(BT_UUID_HIDS_CTRL_POINT, BT_GATT_CHRC_WRITE_WITHOUT_RESP,
                            BT_GATT_PERM_WRITE, NULL, write_ctrl_point, &ctrl_point));

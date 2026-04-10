@@ -110,6 +110,14 @@ config ZMK_HID_INDICATORS
       Enable HID indicators, used for detecting state of Caps/Scroll/Num Lock,
       Kata, and Compose.
 
+config ZMK_BT_HOST_PROFILE_SELECT
+    bool "BT Profile Select via HID Output Report"
+    depends on ZMK_BLE
+    help
+      Allow the host to select the active BT profile by sending a vendor
+      HID output report (report ID 0x04). Useful for automatic profile
+      switching based on cursor position or other host-side triggers.
+
 config ZMK_HID_SEPARATE_MOD_RELEASE_REPORT
     bool "Release Modifiers Separately"
     help

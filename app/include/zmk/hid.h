@@ -76,6 +76,7 @@
 #define ZMK_HID_REPORT_ID_LEDS 0x01
 #define ZMK_HID_REPORT_ID_CONSUMER 0x02
 #define ZMK_HID_REPORT_ID_MOUSE 0x03
+#define ZMK_HID_REPORT_ID_BT_SELECT 0x04
 
 #ifndef HID_ITEM_TAG_PUSH
 #define HID_ITEM_TAG_PUSH 0xA
@@ -253,6 +254,21 @@ static const uint8_t zmk_hid_report_desc[] = {
     HID_END_COLLECTION,
     HID_END_COLLECTION,
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+    HID_USAGE_PAGE(0xFF),
+    HID_USAGE(0x01),
+    HID_COLLECTION(HID_COLLECTION_APPLICATION),
+    HID_REPORT_ID(ZMK_HID_REPORT_ID_BT_SELECT),
+    HID_USAGE_PAGE(0xFF),
+    HID_USAGE(0x01),
+    HID_LOGICAL_MIN8(0x00),
+    HID_LOGICAL_MAX8(0x04),
+    HID_REPORT_SIZE(0x08),
+    HID_REPORT_COUNT(0x01),
+    HID_OUTPUT(ZMK_HID_MAIN_VAL_DATA | ZMK_HID_MAIN_VAL_VAR | ZMK_HID_MAIN_VAL_ABS),
+    HID_END_COLLECTION,
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 };
 
 #if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
@@ -297,6 +313,17 @@ struct zmk_hid_led_report {
     uint8_t report_id;
     struct zmk_hid_led_report_body body;
 } __packed;
+
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+struct zmk_hid_bt_select_report_body {
+    uint8_t profile_index;
+} __packed;
+
+struct zmk_hid_bt_select_report {
+    uint8_t report_id;
+    struct zmk_hid_bt_select_report_body body;
+} __packed;
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
 
 struct zmk_hid_consumer_report_body {
 #if IS_ENABLED(CONFIG_ZMK_HID_CONSUMER_REPORT_USAGES_BASIC)

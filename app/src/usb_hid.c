@@ -22,6 +22,10 @@
 #include <zmk/hid_indicators.h>
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
 
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+#include <zmk/bt_profile_select.h>
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+
 #include <zmk/event_manager.h>
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -161,6 +165,16 @@ static int set_report_cb(const struct device *dev, struct usb_setup_packet *setu
             }
             break;
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+#if IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
+        case ZMK_HID_REPORT_ID_BT_SELECT:
+            if (*len != sizeof(struct zmk_hid_bt_select_report)) {
+                LOG_ERR("BT select report is malformed: length=%d", *len);
+                return -EINVAL;
+            }
+            zmk_bt_profile_select_process_report(
+                &((struct zmk_hid_bt_select_report *)*data)->body);
+            break;
+#endif // IS_ENABLED(CONFIG_ZMK_BT_HOST_PROFILE_SELECT)
         default:
             LOG_ERR("Invalid report ID %d requested", setup->wValue & HID_GET_REPORT_ID_MASK);
             return -EINVAL;
